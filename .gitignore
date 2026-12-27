@@ -1,0 +1,13 @@
+# SQLite 数据库与旧版数据文件
+*.db
+*.db-wal
+*.db-shm
+data.json
+
+# 本机生成的令牌与额度配置
+token
+quota
+
+# Python 缓存
+__pycache__/
+*.pyc
