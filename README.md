@@ -24,7 +24,19 @@
   sudo firewall-cmd --permanent --add-port=8899/tcp && sudo firewall-cmd --reload
   ```
 
-### 2. 拉取代码并运行安装脚本
+### 2. 安装依赖（如已安装可跳过）
+
+防止极简镜像提示 `git: command not found` 或缺少 `python3`：
+
+```bash
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y git python3
+
+# CentOS / Rocky / AlmaLinux
+sudo yum install -y git python3
+```
+
+### 3. 拉取代码并运行安装脚本
 
 ```bash
 git clone https://github.com/basaltkettle/vps-netmon.git
@@ -33,11 +45,41 @@ sudo bash install.sh
 ```
 
 脚本会自动：检查 root 和 `python3` → 把 `netmon.py` 和 `index.html` 放到 `/opt/netmon/` →
-生成 24 位随机令牌（存 `/opt/netmon/token`，重装复用）→ 提示输入月流量额度 GB（存 `/opt/netmon/quota`，回车默认 600，输 `0` 表示不限）→ 写 systemd 服务文件（通过环境变量传入配置）→ 启动并设开机自启 → 打印访问链接。
+生成 24 位随机令牌（存 `/opt/netmon/token`，重装复用）→ 提示输入月流量额度 GB（存 `/opt/netmon/quota`，回车默认 `600`，输 `0` 表示不限）→ 写 systemd 服务文件（通过环境变量传入配置）→ 启动并设开机自启 → 打印访问链接。
 
-之后在浏览器打开 `http://服务器IP:8899/令牌/` 就能看，不需要安装任何东西。
+### 4. 打开链接查看监控
 
-支持的可选环境变量：
+安装完成后，复制终端打印的地址（格式：`http://服务器IP:8899/令牌/`）到浏览器打开并建议存为书签，无需安装任何客户端。
+
+> 刚打开可能显示“等待首次采样…”，等 **3 秒**数据就会自动画出来。链接里包含访问令牌，请勿转发给他人。
+
+## 更新与维护
+
+### 更新到最新版本
+
+在仓库目录执行以下命令，**访问链接和历史数据不会丢失**：
+
+```bash
+cd vps-netmon
+git pull
+sudo bash install.sh
+```
+
+### 常见问题速查
+
+- **链接打不开 / 一直转圈？**
+  1. 复查云厂商后台安全组是否已放行 `TCP 8899`，以及本机防火墙（`ufw` / `firewalld`）是否放行。
+  2. 查看服务运行状态和最近日志：
+     ```bash
+     systemctl status netmon
+     journalctl -u netmon -n 30
+     ```
+- **忘了访问链接怎么办？**
+  执行 `cat /opt/netmon/token` 找回令牌，拼成 `http://服务器IP:8899/令牌/` 即可。
+- **想修改月流量额度怎么办？**
+  重新运行一次 `sudo bash install.sh` 并输入新额度（或 `NETMON_QUOTA_GB=1000 sudo -E bash install.sh`），原链接和历史数据都会保留。
+
+### 可选环境变量
 
 - `NETMON_PORT`：监听端口，默认 `8899`（改端口时记得同步放行对应端口）
 - `NETMON_QUOTA_GB`：月流量额度（GB，非交互式部署时使用，`0` 表示不限）
